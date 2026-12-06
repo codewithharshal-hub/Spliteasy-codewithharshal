@@ -1,0 +1,56 @@
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap');
+@import "tailwindcss";
+
+/* Our colors and fonts */
+@theme {
+    --color-wall: #14463f;
+    --color-sign: #ffc93c;
+    --color-chilli: #d63a20;
+    --color-paper: #fffdf7;
+    --color-ink: #1c1a17;
+    --color-good: #14463f;
+    --color-onsign: #1c1a17;
+    --color-cream: #fffdf7;
+    --font-display: "Baloo 2", sans-serif;
+    --font-sans: "Mukta", sans-serif;
+}
+
+@layer base {
+
+    /* Dark mode only swaps the colors above */
+    .dark {
+        color-scheme: dark;
+        --color-wall: #0b1f1c;
+        --color-paper: #1c2926;
+        --color-ink: #f3efe4;
+        --color-chilli: #ff7a5c;
+        --color-good: #6ee7b7;
+    }
+
+    body {
+        @apply bg-wall font-sans text-ink;
+    }
+
+    button {
+        @apply cursor-pointer;
+    }
+
+    h2 {
+        @apply font-display text-2xl font-extrabold;
+    }
+}
+
+/* Reusable styles */
+@layer components {
+    .field {
+        @apply w-full min-w-0 rounded-lg border-2 border-ink bg-paper px-3 py-2 text-ink focus:outline-3 focus:outline-sign;
+    }
+
+    .btn {
+        @apply rounded-lg border-2 border-ink bg-sign px-4 py-2 font-semibold text-onsign shadow-[3px_3px_0_var(--color-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+    }
+
+    .row {
+        @apply flex items-center justify-between gap-3 border-b border-dashed border-ink/30 py-3;
+    }
+}
