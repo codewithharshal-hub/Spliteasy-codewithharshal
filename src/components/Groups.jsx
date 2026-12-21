@@ -1,15 +1,28 @@
 import { useState } from 'react'
 import { GROUP_TYPES, iconOf } from '../utils/groupTypes.js'
+import { formatMoney } from '../utils/calculations.js'
 
-export default function Groups({ groups, activeId, onSwitch, onRename, onNew, onDelete, onClear }) {
+const typeLabel = (group) => GROUP_TYPES.find((t) => t.id === group.type)?.label ?? 'Group'
+
+export default function Groups({ groups, activeId, stats, onSwitch, onRename, onNew, onDelete, onClear }) {
+  const active = groups.find((g) => g.id === activeId) || groups[0]
+  const [open, setOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [draft, setDraft] = useState('') // rename box mein type ho raha naam
   const [type, setType] = useState('trip')
   const [newName, setNewName] = useState('')
   const [error, setError] = useState('')
-  const active = groups.find((g) => g.id === activeId) || groups[0]
   const chosen = GROUP_TYPES.find((t) => t.id === type)
 
   const pickType = (id) => {
     setType(id)
+    setError('')
+  }
+
+  const closeCreate = () => {
+    setCreating(false)
+    setNewName('')
     setError('')
   }
 
@@ -18,8 +31,25 @@ export default function Groups({ groups, activeId, onSwitch, onRename, onNew, on
     const name = newName.trim()
     if (type === 'custom' && !name) return setError('Type what this group is for')
     onNew(name || chosen.label, type)
-    setNewName('')
-    setError('')
+    closeCreate()
+    setOpen(false)
+  }
+
+  const handleSwitch = (id) => {
+    setRenaming(false)
+    setOpen(false)
+    onSwitch(id)
+  }
+
+  const startRename = () => {
+    setDraft(active.name) // box mein purana naam bhar do
+    setRenaming(true)
+  }
+
+  const handleRename = (e) => {
+    e.preventDefault()
+    if (draft.trim()) onRename(draft.trim()) // khali naam save nahi hoga
+    setRenaming(false)
   }
 
   const handleClear = () => {
@@ -31,47 +61,129 @@ export default function Groups({ groups, activeId, onSwitch, onRename, onNew, on
   }
 
   return (
-    <section>
-      <h2>Your groups</h2>
-      <div className="mt-2 space-y-3">
-        <select className="field" aria-label="Switch group" value={active.id} onChange={(e) => onSwitch(e.target.value)}>
-          {groups.map((g) => (
-            <option key={g.id} value={g.id}>{iconOf(g)} {g.name || 'Untitled group'}</option>
-          ))}
-        </select>
-        <label className="block">
-          <span className="font-semibold">Group name</span>
-          <input className="field mt-1" maxLength={30} placeholder="e.g. Goa Trip" value={active.name} onChange={(e) => onRename(e.target.value)} />
-        </label>
-        <div className="flex gap-5">
-          <button className="font-semibold text-chilli underline" onClick={handleClear}>Clear data</button>
-          {groups.length > 1 && (
-            <button className="font-semibold text-chilli underline" onClick={handleDelete}>Delete group</button>
+    <section aria-label="Groups">
+      {/* One line about the open group. Tap it to see all groups */}
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 rounded-xl border-2 border-ink px-3 py-3 text-left shadow-[3px_3px_0_var(--color-ink)]"
+      >
+        <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-ink bg-sign text-2xl text-onsign">
+          {iconOf(active)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-xl font-extrabold leading-tight">
+            {active.name || 'Untitled group'}
+          </span>
+          <span className="block text-sm leading-tight">
+            {stats
+              ? `${stats.friends} ${stats.friends === 1 ? 'friend' : 'friends'} · ${formatMoney(stats.total)} spent`
+              : typeLabel(active)}
+          </span>
+        </span>
+        <span className="shrink-0 font-semibold underline">{open ? 'Close' : 'Groups'}</span>
+      </button>
+
+      {open && (
+        <div className="mt-4">
+          {/* Like a chat list: one row per group, the open one is highlighted */}
+          <ul className="overflow-hidden rounded-xl border-2 border-ink">
+            {groups.map((g) => {
+              const isActive = g.id === active.id
+              return (
+                <li key={g.id} className="border-b-2 border-dashed border-ink/30">
+                  <button
+                    onClick={() => handleSwitch(g.id)}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`flex w-full items-center gap-3 px-3 py-3 text-left ${isActive ? 'bg-sign text-onsign' : ''}`}
+                  >
+                    <span
+                      className={`grid size-12 shrink-0 place-items-center rounded-full border-2 text-2xl ${isActive ? 'border-onsign bg-paper' : 'border-ink bg-ink/10'}`}
+                    >
+                      {iconOf(g)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-display text-xl font-extrabold leading-tight">
+                        {g.name || 'Untitled group'}
+                      </span>
+                      <span className="block truncate text-sm">{typeLabel(g)}</span>
+                    </span>
+                    <span aria-hidden className="font-display text-2xl">{isActive ? '✓' : '›'}</span>
+                  </button>
+                </li>
+              )
+            })}
+            <li>
+              <button
+                onClick={() => setCreating(true)}
+                aria-expanded={creating}
+                className="flex w-full items-center gap-3 px-3 py-3 text-left font-semibold"
+              >
+                <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-dashed border-ink/60 font-display text-2xl">+</span>
+                New group
+              </button>
+            </li>
+          </ul>
+
+          {/* Actions for the open group */}
+          {renaming ? (
+            <form className="mt-3 flex gap-2" onSubmit={handleRename}>
+              <input
+                autoFocus
+                className="field"
+                aria-label="Group name"
+                maxLength={30}
+                placeholder="e.g. Goa Trip"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <button className="btn shrink-0">Done</button>
+            </form>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+              <button className="font-semibold underline" onClick={startRename}>Rename</button>
+              <button className="font-semibold text-chilli underline" onClick={handleClear}>Clear data</button>
+              {groups.length > 1 && (
+                <button className="font-semibold text-chilli underline" onClick={handleDelete}>Delete group</button>
+              )}
+            </div>
+          )}
+
+          {creating && (
+            <form onSubmit={handleNew} className="mt-5 space-y-3 rounded-xl border-2 border-dashed border-ink/60 p-4">
+              <h3 className="font-display text-xl font-extrabold">What is it for?</h3>
+              <div role="group" aria-label="Group type" className="grid grid-cols-2 gap-2">
+                {GROUP_TYPES.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    aria-pressed={type === t.id}
+                    onClick={() => pickType(t.id)}
+                    className={`flex items-center gap-2 rounded-lg border-2 border-ink px-3 py-2 text-left font-semibold ${type === t.id ? 'bg-sign text-onsign shadow-[2px_2px_0_var(--color-ink)]' : ''}`}
+                  >
+                    <span className="text-xl">{t.emoji}</span>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                autoFocus
+                className="field"
+                aria-label="New group name"
+                maxLength={30}
+                placeholder={chosen.hint}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+              {error && <p role="alert" className="font-semibold text-chilli">{error}</p>}
+              <div className="flex gap-3">
+                <button className="btn flex-1">Create group</button>
+                <button type="button" className="font-semibold underline" onClick={closeCreate}>Cancel</button>
+              </div>
+            </form>
           )}
         </div>
-      </div>
-
-      <form onSubmit={handleNew} className="mt-6 space-y-3">
-        <h3 className="font-display text-xl font-extrabold">Start a new group</h3>
-        <div role="group" aria-label="Group type" className="flex flex-wrap gap-2">
-          {GROUP_TYPES.map((t) => (
-            <button
-              type="button"
-              key={t.id}
-              aria-pressed={type === t.id}
-              onClick={() => pickType(t.id)}
-              className={`rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold ${type === t.id ? 'bg-sign text-onsign' : ''}`}
-            >
-              {t.emoji} {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-3">
-          <input className="field" aria-label="New group name" maxLength={30} placeholder={chosen.hint} value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <button className="btn shrink-0 whitespace-nowrap">Create</button>
-        </div>
-        {error && <p role="alert" className="font-semibold text-chilli">{error}</p>}
-      </form>
+      )}
     </section>
   )
 }

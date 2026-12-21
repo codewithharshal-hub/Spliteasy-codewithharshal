@@ -17,6 +17,7 @@ export default function ExpenseForm({ friends, editing, onAdd, onSave, onCancel,
   const [included, setIncluded] = useState(editing?.splitAmong ?? friends.map((f) => f.id))
   const [values, setValues] = useState(editing?.values ?? {})
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const toggle = (id) =>
     setIncluded(included.includes(id) ? included.filter((x) => x !== id) : [...included, id])
@@ -36,7 +37,7 @@ export default function ExpenseForm({ friends, editing, onAdd, onSave, onCancel,
     setError('')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const paise = Math.round(total * 100)
 
@@ -80,9 +81,19 @@ export default function ExpenseForm({ friends, editing, onAdd, onSave, onCancel,
       date: date || today(),
     }
 
-    if (editing) return onSave(expense)
-    onAdd(expense)
-    reset()
+    setBusy(true)
+    try {
+      if (editing) {
+        await onSave(expense)
+      } else {
+        await onAdd(expense)
+        reset()
+      }
+    } catch (err) {
+      setError(err.message) // the server's reason, shown under the form
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (friends.length < 2)
@@ -167,8 +178,9 @@ export default function ExpenseForm({ friends, editing, onAdd, onSave, onCancel,
 
         {error && <p role="alert" className="font-semibold text-chilli">{error}</p>}
         <div className="flex gap-3">
-          <button className="btn flex-1">{editing ? 'Save changes' : 'Add expense'}</button>
-          {editing && (
+          <button className="btn flex-1 disabled:cursor-wait disabled:opacity-60" disabled={busy}>
+            {busy ? 'Saving' : editing ? 'Save changes' : 'Add expense'}
+          </button>          {editing && (
             <button type="button" className="rounded-lg border-2 border-ink px-4 py-2 font-semibold" onClick={onCancel}>Cancel</button>
           )}
         </div>
