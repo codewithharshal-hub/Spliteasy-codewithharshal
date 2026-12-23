@@ -8,11 +8,12 @@ import Groups from './components/Groups.jsx'
 import FriendsBox from './components/FriendsBox.jsx'
 import ExpenseForm from './components/ExpenseForm.jsx'
 import ExpenseList from './components/ExpenseList.jsx'
+import SettleUp from './components/SettleUp.jsx'
 import Summary from './components/Summary.jsx'
 import ServerStatus from './components/ServerStatus.jsx'
 import { Intro, Parchi } from './components/SidePanels.jsx'
 
-const TABS = ['Friends', 'Expenses', 'Summary']
+const TABS = ['Friends', 'Expenses', 'Settle up', 'Summary']
 const prefersDark = () => !!window.matchMedia?.('(prefers-color-scheme: dark)')?.matches
 const createDefaultGroup = () => api.createGroup('My group', 'trip')
 export default function App() {
@@ -80,6 +81,8 @@ function Home({ user, onLogout, dark, setDark }) {
   useEffect(() => {
     let stale = false
     setStatus('loading')
+    setStatus('loading')
+    setLoadError('')   // <- yeh line add kar
     api.listGroups()
       .then(async (list) => {
         if (list.length) return list
@@ -285,25 +288,22 @@ function Home({ user, onLogout, dark, setDark }) {
             </>
           )}
 
+          {tab === 'Settle up' && ready && (
+            <SettleUp summary={summary} expenses={expenses} payments={payments} onSettle={addPayment} onUndo={removePayment} />
+          )}
+
           {tab === 'Summary' && ready && (
-            <Summary
-              group={{ ...group, friends, expenses }}
-              expenses={expenses}
-              summary={summary}
-              payments={payments}
-              onSettle={addPayment}
-              onUndo={removePayment}
-            />
+            <Summary group={{ ...group, friends, expenses }} expenses={expenses} summary={summary} />
           )}
         </main>
 
-        <nav className="grid grid-cols-3 border-t-2 border-ink">
+        <nav className="grid grid-cols-4 border-t-2 border-ink">
           {TABS.map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               aria-current={tab === t ? 'page' : undefined}
-              className={`py-3 font-display text-lg font-semibold ${tab === t ? 'bg-ink text-paper' : ''}`}
+              className={`py-3 font-display text-base font-semibold ${tab === t ? 'bg-ink text-paper' : ''}`}
             >
               {t}
             </button>

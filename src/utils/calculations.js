@@ -59,8 +59,9 @@ export function getSummary(friends, expenses, payments = []) {
 
 // Match people who owe with people who are owed
 export function getSettlements(summary) {
-  const debtors = summary.filter((p) => p.balance < 0).map((p) => ({ id: p.id, name: p.name, amount: -p.balance }))
-  const creditors = summary.filter((p) => p.balance > 0).map((p) => ({ id: p.id, name: p.name, amount: p.balance }))
+  // Biggest amounts first: this gives fewer payments
+  const debtors = summary.filter((p) => p.balance < 0).map((p) => ({ id: p.id, name: p.name, amount: -p.balance })).sort((a, b) => b.amount - a.amount)
+  const creditors = summary.filter((p) => p.balance > 0).map((p) => ({ id: p.id, name: p.name, amount: p.balance })).sort((a, b) => b.amount - a.amount)
   const result = []
   let i = 0
   let j = 0

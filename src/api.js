@@ -1,4 +1,6 @@
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const SET_URL = import.meta.env.VITE_API_URL || ''
+// A slash at the end is removed, so ".../" and "..." both work
+const BASE = (SET_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const KEY = 'spliteasy-token'
 
 export const getToken = () => localStorage.getItem(KEY)
@@ -9,6 +11,10 @@ async function request(path, options = {}) {
     const token = getToken()
     const headers = { 'Content-Type': 'application/json' }
     if (token) headers.Authorization = `Bearer ${token}`
+    // On the live site there is no localhost backend, so say what is really wrong
+    if (import.meta.env.PROD && !SET_URL) {
+        throw new Error('This site is not connected to a server yet. Set VITE_API_URL in Vercel and redeploy.')
+    }
 
     let res
     try {

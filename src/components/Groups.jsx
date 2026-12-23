@@ -9,10 +9,12 @@ export default function Groups({ groups, activeId, stats, onSwitch, onRename, on
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  const [draft, setDraft] = useState('') // rename box mein type ho raha naam
   const [type, setType] = useState('trip')
   const [newName, setNewName] = useState('')
   const [error, setError] = useState('')
+  const [draft, setDraft] = useState('')
+  const [renameError, setRenameError] = useState('')
+  const [saving, setSaving] = useState(false)
   const chosen = GROUP_TYPES.find((t) => t.id === type)
 
   const pickType = (id) => {
@@ -35,21 +37,34 @@ export default function Groups({ groups, activeId, stats, onSwitch, onRename, on
     setOpen(false)
   }
 
-  const handleSwitch = (id) => {
-    setRenaming(false)
-    setOpen(false)
-    onSwitch(id)
-  }
-
   const startRename = () => {
-    setDraft(active.name) // box mein purana naam bhar do
+    setDraft(active.name || '')
+    setRenameError('')
     setRenaming(true)
   }
 
-  const handleRename = (e) => {
-    e.preventDefault()
-    if (draft.trim()) onRename(draft.trim()) // khali naam save nahi hoga
+  const stopRename = () => {
     setRenaming(false)
+    setRenameError('')
+  }
+
+  // Saves once, when Done is pressed (not on every keystroke)
+  const handleRename = async (e) => {
+    e.preventDefault()
+    if (saving) return
+    const name = draft.trim()
+    if (!name) return setRenameError('Enter a group name')
+    if (name === active.name) return stopRename()
+    setSaving(true)
+    await onRename(name)
+    setSaving(false)
+    stopRename()
+  }
+
+  const handleSwitch = (id) => {
+    stopRename()
+    setOpen(false)
+    onSwitch(id)
   }
 
   const handleClear = () => {
@@ -98,7 +113,8 @@ export default function Groups({ groups, activeId, stats, onSwitch, onRename, on
                     className={`flex w-full items-center gap-3 px-3 py-3 text-left ${isActive ? 'bg-sign text-onsign' : ''}`}
                   >
                     <span
-                      className={`grid size-12 shrink-0 place-items-center rounded-full border-2 text-2xl ${isActive ? 'border-onsign bg-paper' : 'border-ink bg-ink/10'}`}
+                      className={`grid size-12 shrink-0 place-items-center rounded-full border-2 text-2xl ${isActive ? 'border-onsign bg-paper' : 'border-ink bg-ink/10'
+                        }`}
                     >
                       {iconOf(g)}
                     </span>
@@ -127,17 +143,21 @@ export default function Groups({ groups, activeId, stats, onSwitch, onRename, on
 
           {/* Actions for the open group */}
           {renaming ? (
-            <form className="mt-3 flex gap-2" onSubmit={handleRename}>
-              <input
-                autoFocus
-                className="field"
-                aria-label="Group name"
-                maxLength={30}
-                placeholder="e.g. Goa Trip"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-              />
-              <button className="btn shrink-0">Done</button>
+            <form className="mt-3" onSubmit={handleRename}>
+              <div className="flex gap-2">
+                <input
+                  autoFocus
+                  className="field"
+                  aria-label="Group name"
+                  maxLength={30}
+                  placeholder="e.g. Goa Trip"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+                <button className="btn shrink-0 disabled:opacity-60" disabled={saving}>{saving ? 'Saving' : 'Done'}</button>
+              </div>
+              {renameError && <p role="alert" className="mt-2 font-semibold text-chilli">{renameError}</p>}
+              <button type="button" className="mt-2 font-semibold underline" onClick={stopRename}>Cancel</button>
             </form>
           ) : (
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
@@ -159,7 +179,8 @@ export default function Groups({ groups, activeId, stats, onSwitch, onRename, on
                     key={t.id}
                     aria-pressed={type === t.id}
                     onClick={() => pickType(t.id)}
-                    className={`flex items-center gap-2 rounded-lg border-2 border-ink px-3 py-2 text-left font-semibold ${type === t.id ? 'bg-sign text-onsign shadow-[2px_2px_0_var(--color-ink)]' : ''}`}
+                    className={`flex items-center gap-2 rounded-lg border-2 border-ink px-3 py-2 text-left font-semibold ${type === t.id ? 'bg-sign text-onsign shadow-[2px_2px_0_var(--color-ink)]' : ''
+                      }`}
                   >
                     <span className="text-xl">{t.emoji}</span>
                     {t.label}
