@@ -24,6 +24,8 @@ React 19, Vite, Tailwind CSS 4. Tests use Vitest and Testing Library.
 ## Run it on your computer
 You need Node 20 or newer and the [backend](https://github.com/codewithharshal-hub/Spliteasy-backend-codewithharshal) running.
 
+<img width="580" height="851" alt="image" src="https://github.com/user-attachments/assets/13c7d135-5319-42c8-bfba-189e54faf744" />
+
 ```bash
 npm install
 npm run dev
